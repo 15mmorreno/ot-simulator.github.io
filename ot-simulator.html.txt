@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>OT Simulator GOD MODE + ACTUACIONES</title>
+<style>
+body { font-family: Arial; background:#0b0b0b; color:white; margin:0; }
+header { background:#181818; padding:15px; text-align:center; font-size:24px; }
+.container { display:flex; }
+.left, .right { width:50%; padding:10px; }
+.card { background:#1e1e1e; margin:8px; padding:10px; border-radius:12px; }
+button { padding:6px 10px; margin:4px; cursor:pointer; border:none; border-radius:6px; }
+.primary { background:#4caf50; }
+.secondary { background:#2196f3; }
+.danger { background:#f44336; }
+input { margin:3px; padding:4px; }
+img { width:60px; height:60px; border-radius:50%; }
+.bar { height:8px; background:#333; border-radius:6px; overflow:hidden; margin:4px 0; }
+.fill { height:100%; background:#4caf50; }
+</style>
+</head>
+
+<body>
+<header>🎤 OT Simulator GOD MODE + ACTUACIONES</header>
+
+<div class="container">
+<div class="left">
+<h3>Concursantes</h3>
+<div id="list"></div>
+</div>
+
+<div class="right">
+<h3>Panel</h3>
+<div id="panel"></div>
+<button class="primary" onclick="nextGala()">▶ Gala</button>
+<button class="secondary" onclick="saveGame()">💾 Guardar</button>
+<button class="secondary" onclick="loadGame()">📂 Cargar</button>
+</div>
+</div>
+
+<h3>🎬 Casting inicial</h3>
+<div id="casting"></div>
+<button onclick="startGame()">Empezar concurso</button>
+
+<script>
+let contestants = [];
+let gala = 0;
+
+function createCasting(){
+  let div = document.getElementById("casting");
+  div.innerHTML="";
+  for(let i=0;i<20;i++){
+    div.innerHTML += `<input id="name${i}" placeholder="Nombre"><br>`;
+  }
+}
+
+function startGame(){
+  contestants=[];
+  for(let i=0;i<20;i++){
+    let name = document.getElementById("name"+i).value || "Concursante "+(i+1);
+    contestants.push({
+      name,
+      talent: Math.random(),
+      popularity: Math.random(),
+      fans: Math.floor(Math.random()*500),
+      score:0,
+      votes:0,
+      img: `https://api.dicebear.com/7.x/avataaars/svg?seed=${name}`
+    });
+  }
+  render();
+}
+
+function render(){
+  let list = document.getElementById("list");
+  list.innerHTML="";
+  contestants.forEach(c=>{
+    list.innerHTML += `
+    <div class="card">
+      <img src="${c.img}"><br>
+      <b>${c.name}</b><br>
+      🎤 ${(c.talent*10).toFixed(1)} | ⭐ ${(c.popularity*10).toFixed(1)}<br>
+      👥 ${c.fans}
+      <div class="bar"><div class="fill" style="width:${c.popularity*100}%"></div></div>
+    </div>`;
+  });
+}
+
+function nextGala(){
+  gala++;
+  let panel = document.getElementById("panel");
+
+  // ACTUACIONES + PUNTUACIONES
+  contestants.forEach(c=>{
+    let jurado = (Math.random()*5 + c.talent*5);
+    let publico = (Math.random()*5 + c.popularity*5);
+    c.score = (jurado + publico)/2;
+    c.votes = Math.floor(c.score*100 + Math.random()*200);
+
+    c.fans += Math.floor(c.score*50);
+    c.popularity += c.score*0.02;
+  });
+
+  // ordenar por score
+  let ranking = [...contestants].sort((a,b)=>b.score-a.score);
+
+  // nominados (peores 4)
+  let noms = ranking.slice(-4);
+
+  panel.innerHTML = `<div class="card"><b>🎭 Gala ${gala}</b><br><br>`;
+
+  panel.innerHTML += `<b>🎤 Actuaciones:</b><br>`;
+  ranking.slice(0,5).forEach(c=>{
+    panel.innerHTML += `${c.name} → ${c.score.toFixed(2)}<br>`;
+  });
+
+  panel.innerHTML += `<br><b>🔴 Nominados:</b><br>`;
+
+  noms.forEach(n=>{
+    panel.innerHTML += `${n.name} <button onclick="saveNom('${n.name}')">Salvar</button> <button class='danger' onclick="expel('${n.name}')">Expulsar</button><br>`;
+  });
+
+  // FINAL CON PORCENTAJES
+  if(contestants.length===4){
+    finalPhase();
+  }
+
+  panel.innerHTML += `</div>`;
+  render();
+}
+
+function finalPhase(){
+  let panel = document.getElementById("panel");
+
+  let totalVotes = contestants.reduce((sum,c)=>sum+c.votes,0);
+
+  let results = contestants.map(c=>({
+    name:c.name,
+    percent: ((c.votes/totalVotes)*100).toFixed(1)
+  })).sort((a,b)=>b.percent-a.percent);
+
+  panel.innerHTML += `<div class="card"><b>🏁 FINAL</b><br>`;
+
+  results.forEach(r=>{
+    panel.innerHTML += `${r.name}: ${r.percent}%<br>`;
+  });
+
+  panel.innerHTML += `<br>🏆 GANADOR: ${results[0].name}</div>`;
+}
+
+function saveNom(name){ alert(name+" salvado"); }
+function expel(name){ contestants = contestants.filter(c=>c.name!==name); render(); }
+
+function saveGame(){ localStorage.setItem("ot_save", JSON.stringify({contestants,gala})); }
+function loadGame(){ let d=JSON.parse(localStorage.getItem("ot_save")); if(d){contestants=d.contestants; gala=d.gala; render();}}
+
+createCasting();
+</script>
+
+</body>
+</html>
